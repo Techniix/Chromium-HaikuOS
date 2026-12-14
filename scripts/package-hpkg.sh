@@ -128,8 +128,10 @@ fail() {
   exit 1
 }
 
-: "${XDG_RUNTIME_DIR:=/tmp/xdg-runtime}"
-export XDG_RUNTIME_DIR
+# Renga sets XDG_RUNTIME_DIR (and the D-Bus address) at login; take it from
+# the environment rather than guessing a path.
+[ -n "${XDG_RUNTIME_DIR:-}" ] ||
+  fail "XDG_RUNTIME_DIR is not set. Start Chromium from the Renga desktop (Deskbar or a Terminal of the desktop session)."
 [ -S "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}" ] ||
   fail "Chromium needs Renga's Wayland compositor. Turn on Screen preferences > \"Show Wayland programs\" (or run 'Screen --wayland on') and start Chromium again."
 

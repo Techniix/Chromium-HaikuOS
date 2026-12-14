@@ -17,10 +17,16 @@ export LIBRARY_PATH="$OUT${LIBRARY_PATH:+:$LIBRARY_PATH}"
 
 # Renga: windows go to Renga's Wayland compositor through its socket,
 # $XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}. Renga sets XDG_RUNTIME_DIR
-# at login; the compositor runs while Screen preferences > "Show Wayland
-# programs" is on.
-: "${XDG_RUNTIME_DIR:=/tmp/xdg-runtime}"
-export XDG_RUNTIME_DIR
+# (/boot/system/var/run/user/<uid> since image 2026.12.05-batch17) and
+# DBUS_SESSION_BUS_ADDRESS at login; both are taken from the environment,
+# never guessed. The compositor runs while Screen preferences > "Show
+# Wayland programs" is on.
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  echo "XDG_RUNTIME_DIR is not set. Renga sets it at login; run this from a" >&2
+  echo "Terminal of the desktop session (not from an ssh login or a script" >&2
+  echo "that clears the environment)." >&2
+  exit 1
+fi
 WL_SOCKET=$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}
 if [ ! -S "$WL_SOCKET" ]; then
   echo "No Wayland compositor socket at $WL_SOCKET." >&2
