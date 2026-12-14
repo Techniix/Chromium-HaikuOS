@@ -14,10 +14,13 @@ Renga answers in `docs/partners/CHROMIUM.md` there.
 
 ## Building and testing
 
-Use the Renga image `renga-2026.11.15-chromium-readiness` (`143b8c30`) from
-[Techniix/renga-builds](https://github.com/Techniix/renga-builds), or a later
-one that Renga's `docs/partners/CHROMIUM.md` recommends for builds. Renga
-checked this image for the build: Node with large heaps and worker threads,
+Use the newest Renga image from
+[Techniix/renga-builds](https://github.com/Techniix/renga-builds)
+(`renga-2026.12.14-batch18` as of 2026-12-14; at least
+`renga-2026.12.05-batch17`, which moved `XDG_RUNTIME_DIR` to
+`/boot/system/var/run/user/<uid>`). The oldest image that builds the port is
+`renga-2026.11.15-chromium-readiness` (`143b8c30`); Renga checked that image
+for the build: Node with large heaps and worker threads,
 Python, gn, ninja, clang with lld, and `scripts/renga-tests.sh probe`. It
 also has the fixes for R-7 (`wl_fixes` 2) and R-8 (lld-linked programs
 branded GNU stay native), so the local workarounds used on earlier images
@@ -195,23 +198,43 @@ Chromium itself has not been built on Renga yet.
 
 | Item (F-43 phase B) | State |
 | --- | --- |
-| 1. MessagePumpEpoll with eventfd wake-ups | Done in the patches; not yet run on Renga |
-| 2. inotify FilePathWatcher (base and File System Access) | Done in the patches; not yet run on Renga |
-| 3. memfd shared memory | Done; writable regions become memfd-backed with R-1 (landed in Renga 2026-11-14, no port change); not yet run on Renga |
-| 4. Symbolized crash traces through backtrace() | Done; `tools/symbolize-trace.py` defaults to glibc-style offsets (R-3, landed 2026-11-14); not yet run on Renga |
+| 1. MessagePumpEpoll with eventfd wake-ups | Done; ran in the 2026-11-19 native run on real hardware (Chromium started and drew its first window); no targeted test yet |
+| 2. inotify FilePathWatcher (base and File System Access) | Done in the patches; built 2026-11-19; not yet exercised |
+| 3. memfd shared memory | Done; writable regions become memfd-backed with R-1 (reopen verified by the probe, 2026-11-14); used by the 2026-11-19 run; no targeted test yet |
+| 4. Symbolized crash traces through backtrace() | Done; verified on the probe (R-3, 2026-11-14); not yet on a Chromium crash |
 | 5. Removing emulation | Done; list below |
 | 6. HTTP/3 without --disable-quic | Works (2026-11-19, real hardware): HTTP/3 responses after Alt-Svc and with QUIC forced |
 | 7. V8 "Check failed: success" backtrace | Tooling ready; capture it on `2026.11.14-chromium-wayland` or later (earlier images can drop frames, R-3) |
-| Phase C: Renga's compositor | Built against `renga_wayland`, KDE decoration path removed (2026-11-14); not yet run on Renga |
+| Phase C: Renga's compositor | Built against `renga_wayland`, KDE decoration path removed (2026-11-14); first window shown 2026-11-19 (real hardware), then R-9 stopped the compositor; retest on batch 17 or later |
 
 The patch series applies cleanly to the Chromium 156.0.8078.79 tree and
 reproduces this branch's tree exactly (checked by applying every patch to
-a freshly prepared tree and comparing the result). A full build on Renga
-has not been done yet: this work was done without access to a Renga machine,
-and building Chromium inside an emulated (TCG) QEMU is not practical. The
-first build and the tests above are the next step.
+a freshly prepared tree and comparing the result). The port has been built
+and run on Renga once (2026-11-19, real hardware, image
+`2026.11.15-chromium-readiness`); no image since has been tried.
 
 ## Change log
+
+### 2026-12-14: reconciled with Renga's catch-up of 2026-12-13
+
+Renga's `docs/partners/CHROMIUM.md` summarised every change on `ce/main`
+between 2026-11-21 and 2026-12-13. Port-side result:
+
+- `RENGA-REQUESTS.md`: no request is open. R-1, R-3, R-4, R-7 and R-8 move
+  to "Answered" with the port run that confirmed each; R-2, R-5, R-6 and R-9
+  stay under "Landed in Renga, not yet tested in the port".
+- `XDG_RUNTIME_DIR` is now only `/boot/system/var/run/user/<uid>` (image
+  `2026.12.05-batch17`). `scripts/run-chromium.sh` and the packaged
+  launcher no longer fall back to `/tmp/xdg-runtime`; they take the
+  variable from the environment, as Renga asks.
+- Decisions recorded from Renga (A-13): camera capture through a Media Kit
+  back end (no V4L2); devices enumerated through Haiku's APIs (no udev for
+  native programs).
+- `futex()`: merged in Renga (PR #144) and in image `2026.12.14-batch18`,
+  without a "landed" entry yet. The port keeps its fallbacks until then.
+- Nothing to drop for the other entries: the port has no workaround for
+  descriptor passing over AF_UNIX, and pidfd, `process_vm_readv()`, the
+  FPU-state fixes and the runtime_loader fixes need no port change.
 
 ### 2026-11-14: Renga's compositor, renga_wayland and the landed requests
 
